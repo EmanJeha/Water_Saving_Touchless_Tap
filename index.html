@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Water-Saving Touchless Tap · MIS</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Inter, "Segoe UI", Arial, sans-serif; background: #EEF3F9; color: #1E2A3A; }
+  header { background: #16325C; color: #fff; padding: 14px 24px; border-bottom: 5px solid #F28C28; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  header h1 { margin: 0; font-size: 26px; } header span { opacity: .85; }
+  main { display: grid; grid-template-columns: minmax(320px, 1fr) 440px; gap: 20px; padding: 20px; }
+  @media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
+  .card { background: #fff; border-radius: 16px; padding: 16px 18px; border: 2px solid #D5DEEA; margin-bottom: 14px; }
+  h2 { margin: 0 0 10px; font-size: 19px; color: #16325C; }
+  h3 { margin: 12px 0 6px; font-size: 16px; color: #16325C; }
+  .stage { position: relative; background: #0E1A2C; border-radius: 16px; overflow: hidden; }
+  #view { display: block; width: 100%; height: auto; cursor: crosshair; touch-action: none; }
+  .stage .hint { position: absolute; inset: 0; display: grid; place-items: center; color: #9fb3cc; text-align: center; padding: 30px; pointer-events: none; }
+  button, .filebtn { font: inherit; font-weight: 700; padding: 9px 14px; border: 0; border-radius: 999px; background: #0FA3B1; color: #fff; cursor: pointer; display: inline-block; }
+  button.sec, .filebtn.sec { background: #fff; color: #16325C; border: 2px solid #16325C; }
+  button.org { background: #F28C28; } button.red { background: #E5484D; } button.on { outline: 3px solid #16325C; outline-offset: 2px; }
+  button.sm { padding: 5px 10px; font-size: 13px; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  input[type=file] { display: none; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+  .step { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-top: 2px solid #f0f3f8; }
+  .step:first-of-type { border-top: 0; }
+  .step .n { flex: none; width: 30px; height: 30px; border-radius: 9px; background: #D5DEEA; color: #fff; display: grid; place-items: center; font-weight: 800; }
+  .step.done .n { background: #2BB673; } .step.cur .n { background: #F28C28; }
+  .step b { display: block; } .step small { color: #55657A; }
+  .step > div { flex: 1; min-width: 0; }
+  label.f { font-weight: 700; font-size: 14px; color: #55657A; }
+  input[type=number], input[type=text], select { width: 80px; font: inherit; padding: 5px 8px; border-radius: 8px; border: 2px solid #D5DEEA; background: #fff; }
+  input[type=text] { width: 130px; } select { width: auto; }
+  input[type=range] { width: 100%; }
+  #status { margin: 10px 0 0; font-weight: 700; color: #55657A; }
+  .big { font-size: 30px; font-weight: 800; color: #16325C; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin: 8px 0; }
+  .stat { background: #F4F7FB; border-radius: 12px; padding: 8px 10px; }
+  .stat b { display: block; font-size: 20px; color: #16325C; } .stat span { font-size: 12px; color: #55657A; font-weight: 700; }
+  canvas.plot { width: 100%; height: auto; background: #fbfcfe; border-radius: 12px; border: 1px solid #E3E9F1; margin-top: 8px; }
+  .tbl { max-height: 220px; overflow: auto; font-size: 13px; margin-top: 8px; }
+  .tbl table { border-collapse: collapse; width: 100%; }
+  .tbl td, .tbl th { border-bottom: 1px solid #E3E9F1; padding: 3px 6px; text-align: right; }
+  .tbl th { position: sticky; top: 0; background: #fff; }
+  .tbl td:first-child, .tbl th:first-child { text-align: left; }
+  .note { font-size: 14px; color: #55657A; }
+  .sci { background: #FFF6EC; border: 2px solid #F8D4AE; border-radius: 12px; padding: 10px 12px; font-size: 14px; color: #6B4A22; margin-top: 10px; }
+  .swatch { width: 26px; height: 26px; border-radius: 50%; border: 2px solid #ccc; display: inline-block; }
+  .pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; color: #fff; }
+
+  .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 13px; font-weight: 800; background: #F4F7FB; color: #55657A; border: 2px solid #D5DEEA; }
+  .badge.ok { background: #E7F8EF; color: #1D7A4D; border-color: #9BDDBB; }
+  .big2 { font-size: 40px; font-weight: 800; color: #16325C; line-height: 1.1; }
+  textarea { width: 100%; font: 13px monospace; border-radius: 8px; border: 2px solid #D5DEEA; padding: 6px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .warn { background: #FDECEC; border: 2px solid #F5B5B7; border-radius: 12px; padding: 8px 12px; font-size: 14px; color: #8A1F23; margin-top: 8px; }
+  .ok-box { background: #E7F8EF; border: 2px solid #9BDDBB; border-radius: 12px; padding: 8px 12px; font-size: 14px; color: #1D5A3D; margin-top: 8px; }
+  .log { max-height: 140px; overflow: auto; font: 12px monospace; background: #0E1A2C; color: #B8F5C8; border-radius: 10px; padding: 8px; margin-top: 8px; white-space: pre-wrap; }
+  .cm td { text-align: center !important; }
+  .log:empty { display: none; }
+
+  .marks { display: flex; gap: 6px; flex-wrap: wrap; } .marks button.on { background: #F28C28; color: #fff; border-color: #F28C28; }
+  .step small b, .step .note b, .step .note span, .step small kbd, .step .note button { display: inline; }
+  button kbd { background: rgba(255,255,255,.25); border-color: transparent; color: inherit; }
+  kbd { background: #F4F7FB; border: 2px solid #D5DEEA; border-radius: 6px; padding: 0 6px; font-weight: 800; }
+  .demo { display: inline-block; background: #FFF1C2; color: #7A5A00; border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 800; }
+  .gauge { height: 26px; background: #F4F7FB; border-radius: 999px; overflow: hidden; border: 2px solid #D5DEEA; }
+  .gauge > div { height: 100%; background: #0FA3B1; width: 0; transition: width .15s; }
+  .leds { display: flex; gap: 14px; margin: 10px 0; } .led { width: 46px; height: 46px; border-radius: 50%; background: #E3E9F1; border: 3px solid #C9D3E0; }
+  .led.on { background: #2BB673; border-color: #1D7A4D; box-shadow: 0 0 18px #2BB673; }
+</style>
+</head>
+<body>
+<header><h1>🚰 Water-Saving Touchless Tap</h1><span>Project 12 · A safe model tap: measure ON time and estimate the water saved · MIS Science + Math + ICT</span></header>
+<main>
+  <section>
+    <div class="card">
+      <h2>🚰 Model tap</h2>
+      <div style="display:flex;gap:24px;align-items:center;flex-wrap:wrap">
+        <div style="text-align:center"><div class="led" id="tapLed" style="width:90px;height:90px"></div><b id="tapTxt">OFF</b></div>
+        <div style="flex:1;min-width:240px">
+          <div class="stats">
+            <div class="stat"><span>Hand distance</span><b id="dNow">—</b></div>
+            <div class="stat"><span>This ON time</span><b id="onNow">—</b></div>
+            <div class="stat"><span>Total ON time</span><b id="onTot">—</b></div>
+          </div>
+          <div class="gauge"><div id="gauge"></div></div>
+          <div class="note">Bar = distance from 0 to 60 cm. Tap turns ON below the threshold (<b id="thrLbl">15</b> cm).</div>
+        </div>
+      </div>
+      <canvas class="plot" id="plot" width="900" height="340"></canvas>
+      <div class="note">Blue = hand distance. Dashed red = threshold. Green bars = tap ON.</div>
+      <p id="status">Step 1: connect the Arduino, use the simulation, or load the sample log.</p>
+      <div class="log" id="log"></div>
+    </div>
+    <div class="card">
+      <h2>💧 Water estimate</h2>
+      <div class="stats">
+        <div class="stat"><span>Touchless tap used</span><b id="wUsed">—</b></div>
+        <div class="stat"><span>Tap left running (whole time)</span><b id="wRun">—</b></div>
+        <div class="stat"><span>Estimated saving</span><b id="wSave">—</b></div>
+        <div class="stat"><span>Saving</span><b id="wPct">—</b></div>
+      </div>
+      <div class="note" id="calcNote"></div>
+      <div class="tbl" id="evTbl"></div>
+      <div class="row"><button class="sec" id="csvBtn" disabled>⬇ ON times (CSV)</button><button class="sec" id="logBtn" disabled>⬇ Distance log (CSV)</button><button class="sec sm" id="clrBtn">New session</button></div>
+    </div>
+  </section>
+  <section>
+    <div class="card">
+      <h2>🔌 Steps</h2>
+      <div class="step cur" id="s1"><span class="n">1</span><div><b>Connect the model</b><small>Upload touchless_tap.ino. Close the Serial Monitor.</small>
+        <div class="row" style="margin-top:6px"><button id="conBtn">🔌 Connect</button><span class="badge" id="serState">○ not connected</span></div>
+        <div class="row"><button class="sec sm" id="simBtn">🖐 Simulation (no Arduino)</button><label class="filebtn sec sm">📂 Load log<input type="file" id="logFile" accept=".csv,.txt"></label><button class="sec sm" id="sampleBtn">Sample log</button></div>
+        <div id="simBox" style="display:none"><label class="f">Simulated hand distance: <span id="simV">50</span> cm</label><input type="range" id="sim" min="2" max="60" value="50"></div></div></div>
+      <div class="step" id="s2"><span class="n">2</span><div><b>Choose the threshold</b>
+        <div class="row" style="margin-top:6px"><label class="f">ON below</label><input type="number" id="thr" value="15" min="3" max="60"><label class="f">cm</label><button class="sec sm" id="thrBtn">Send to Arduino</button></div></div></div>
+      <div class="step" id="s3"><span class="n">3</span><div><b>Wash hands (pretend!)</b><small>Hold your hand under the cardboard tap, take it away to “soap”, come back to “rinse”.</small></div></div>
+      <div class="step" id="s4"><span class="n">4</span><div><b>Estimate the water</b>
+        <div class="row" style="margin-top:6px"><label class="f">Example flow rate</label><input type="number" id="flow" value="6" step="0.5" min="0.1"><label class="f">L/min</label></div>
+        <div class="note">This is a <b>stated example value</b> (a typical bathroom tap is roughly 6 L/min). Measure your own tap with a jug and a stopwatch if you can, and say which value you used.</div></div></div>
+    </div>
+    <div class="sci"><b>Safety note:</b> this is a <b>simulated</b> tap. Use only USB power and low-voltage parts – <b>no water and no mains wiring</b> are needed.</div>
+    <div class="card" style="margin-top:14px">
+      <h2>🛠️ Troubleshooting noisy readings</h2>
+      <div class="note">• Jumping values: keep the sensor still and point it at a flat target (a hand works; a sleeve may absorb the sound).<br>• Always −1: check TRIG → D9 and ECHO → D10, and that nothing is closer than 2 cm.<br>• Tap flickers: increase the threshold gap, or keep the hand steadier. The sketch already averages 5 readings and waits 0.4 s before switching OFF.</div>
+    </div>
+  </section>
+</main>
+
+<script>
+
+// ===== MIS computer-vision toolkit (shared by the Science + ICT projects) =====
+const $ = (id) => document.getElementById(id);
+const video = $('video'), view = $('view'), ctx = view ? view.getContext('2d', { willReadFrequently: true }) : null;
+const SRC = { loaded: false, live: false, stream: null, busy: false };
+const status = (t) => $('status').innerHTML = t;
+const fps = () => Math.max(1, +$('fps').value || 30);
+const setStep = (n, total) => { for (let k = 1; k <= total; k++) { const e = $('s' + k); if (e) e.className = 'step ' + (k < n ? 'done' : k === n ? 'cur' : ''); } };
+const mean = (a) => a.length ? a.reduce((s, v) => s + v, 0) / a.length : NaN;
+const sd = (a) => { if (a.length < 2) return 0; const m = mean(a); return Math.sqrt(a.reduce((s, v) => s + (v - m) ** 2, 0) / (a.length - 1)); };
+const fmt = (v, d = 2) => (v === null || v === undefined || !isFinite(v)) ? '—' : (+v).toFixed(d);
+let overlay = () => {};            // each project draws its own marks on top of the frame
+let onLiveFrame = null;            // called for every webcam frame while live
+
+// ---------- video frames ----------
+function seekTo(t) {
+  // wait until the browser has really shown the new frame, not just finished seeking
+  return new Promise((res) => {
+    let ok = false; const finish = () => { if (!ok) { ok = true; res(); } };
+    if ('requestVideoFrameCallback' in video) video.requestVideoFrameCallback(() => finish());
+    const done = () => { video.removeEventListener('seeked', done); setTimeout(finish, 'requestVideoFrameCallback' in video ? 250 : 60); };
+    video.addEventListener('seeked', done); video.currentTime = Math.max(0, Math.min(video.duration - 0.0005, t));
+  });
+}
+const frameIdx = () => Math.round(video.currentTime * fps() - 0.5);
+const lastFrame = () => Math.floor(video.duration * fps()) - 1;
+const curT = () => SRC.live ? performance.now() / 1000 : video.currentTime;
+async function gotoFrame(i) { await seekTo((Math.max(0, i) + 0.5) / fps()); render(); }
+function grab() { ctx.drawImage(video, 0, 0, view.width, view.height); }
+function render() {
+  if (!SRC.loaded) return;
+  grab(); overlay();
+  const tl = $('tlabel'), sk = $('seek');
+  if (!SRC.live) { if (tl) tl.textContent = `t = ${video.currentTime.toFixed(3)} s`; if (sk) sk.value = Math.round(video.currentTime / (video.duration || 1) * 1000); }
+  else if (tl) tl.textContent = '● LIVE camera';
+}
+function fitView(w, h) { const s = Math.min(1, 960 / w); view.width = Math.round(w * s); view.height = Math.round(h * s); }
+function frameControls(on) { ['prev', 'next', 'seek'].forEach((k) => { if ($(k)) $(k).disabled = !on; }); }
+function loadSrc(src, f, ready) {
+  stopCam(); video.srcObject = null; video.src = src; if (f) $('fps').value = f;
+  video.onloadeddata = async () => {
+    fitView(video.videoWidth, video.videoHeight); SRC.loaded = true; SRC.live = false; $('hint').style.display = 'none';
+    frameControls(true); await gotoFrame(0); ready && ready();
+  };
+  video.onerror = () => status('⚠️ This video could not be opened. Try an MP4 file.');
+}
+function loadSample(file, f, ready) {
+  status('Loading the sample video…');
+  fetch(file).then((r) => { if (!r.ok) throw 0; return r.blob(); }).then((b) => loadSrc(URL.createObjectURL(b), f, ready))
+    .catch(() => status(`⚠️ ${file} was not found. Upload it next to index.html.`));
+}
+async function startCam(ready) {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { status('⚠️ This browser cannot use the camera. Open the page in Chrome or Edge over https (GitHub Pages).'); return; }
+  try {
+    stopCam();
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+    SRC.stream = stream; video.removeAttribute('src'); video.srcObject = stream; await video.play();
+    fitView(video.videoWidth || 640, video.videoHeight || 480); SRC.loaded = true; SRC.live = true; $('hint').style.display = 'none'; frameControls(false);
+    const loop = () => { if (!SRC.live) return; grab(); if (onLiveFrame) onLiveFrame(performance.now() / 1000); render(); requestAnimationFrame(loop); };
+    requestAnimationFrame(loop); ready && ready();
+  } catch (e) {
+    const m = { NotAllowedError: 'Camera permission was blocked. Click the camera icon in the address bar and choose Allow, then try again.',
+      NotFoundError: 'No camera was found. Plug in a webcam or use a video file.', NotReadableError: 'The camera is being used by another app (Teams, Zoom…). Close it and try again.' };
+    status('⚠️ ' + (m[e.name] || ('Camera error: ' + e.message)));
+  }
+}
+function stopCam() { if (SRC.stream) { SRC.stream.getTracks().forEach((t) => t.stop()); SRC.stream = null; } SRC.live = false; }
+function wireSource(ready) {
+  $('file').onchange = (e) => { const f = e.target.files[0]; if (f) loadSrc(URL.createObjectURL(f), null, ready); };
+  if ($('camBtn')) $('camBtn').onclick = () => startCam(ready);
+  $('prev').onclick = () => gotoFrame(frameIdx() - 1);
+  $('next').onclick = () => gotoFrame(frameIdx() + 1);
+  $('seek').oninput = (e) => seekTo(e.target.value / 1000 * video.duration).then(render);
+}
+
+// ---------- mouse on the video ----------
+const toPx = (ev) => { const r = view.getBoundingClientRect(); return [(ev.clientX - r.left) * view.width / r.width, (ev.clientY - r.top) * view.height / r.height]; };
+function avgColor(x, y, r = 3) {
+  const d = ctx.getImageData(Math.round(x) - r, Math.round(y) - r, 2 * r + 1, 2 * r + 1).data; let R = 0, G = 0, B = 0;
+  for (let i = 0; i < d.length; i += 4) { R += d[i]; G += d[i + 1]; B += d[i + 2]; }
+  const n = d.length / 4; return [R / n, G / n, B / n];
+}
+const rgb = (c) => `rgb(${c.map(Math.round).join(',')})`;
+
+// ---------- computer vision: find a coloured marker (centroid of matching pixels) ----------
+function findColor(col, tol, near, R = 80, img = null) {
+  const W = view.width, H = view.height; img = img || ctx.getImageData(0, 0, W, H).data;
+  const x0 = near ? Math.max(0, near[0] - R) : 0, x1 = near ? Math.min(W, near[0] + R) : W, y0 = near ? Math.max(0, near[1] - R) : 0, y1 = near ? Math.min(H, near[1] + R) : H;
+  let sx = 0, sy = 0, n = 0; const t2 = tol * tol;
+  for (let y = Math.floor(y0); y < y1; y++) for (let x = Math.floor(x0); x < x1; x++) {
+    const i = (y * W + x) * 4, dr = img[i] - col[0], dg = img[i + 1] - col[1], db = img[i + 2] - col[2];
+    if (dr * dr + dg * dg + db * db < t2) { sx += x; sy += y; n++; }
+  }
+  if (n < 6) return null;
+  const cx = sx / n, cy = sy / n;
+  if (cx < 8 || cy < 8 || cx > W - 8 || cy > H - 8) return null;   // marker half out of the picture
+  return [cx, cy, n];
+}
+
+// ---------- maths ----------
+function fitLine(xs, ys) {
+  const n = xs.length, mx = mean(xs), my = mean(ys); let sxy = 0, sxx = 0, syy = 0;
+  for (let i = 0; i < n; i++) { sxy += (xs[i] - mx) * (ys[i] - my); sxx += (xs[i] - mx) ** 2; syy += (ys[i] - my) ** 2; }
+  const m = sxx ? sxy / sxx : 0; return { m, b: my - m * mx, r2: (sxx && syy) ? (sxy * sxy) / (sxx * syy) : 0 };
+}
+
+// ---------- charts ----------
+// series: [{ pts: [[x, y], ...] (y may be null = gap), color, line, dots, width, dash }]
+function drawChart(c, o) {
+  const g = c.getContext('2d'), W = c.width, H = c.height, L = 78, Bm = 52, T = 46, Rm = 18;
+  g.clearRect(0, 0, W, H); g.font = 'bold 20px Inter, Arial'; g.fillStyle = '#55657A';
+  const all = o.series.flatMap((s) => s.pts.filter((p) => p[1] !== null && isFinite(p[1])));
+  (o.hlines || []).forEach((h) => all.push([NaN, h.y]));
+  if (!all.length) { g.fillText('No data yet', W / 2 - 60, H / 2); return; }
+  let xmin = o.xmin ?? Math.min(...all.map((p) => p[0]).filter(isFinite)), xmax = o.xmax ?? Math.max(...all.map((p) => p[0]).filter(isFinite));
+  let ymin = o.ymin ?? Math.min(...all.map((p) => p[1])), ymax = o.ymax ?? Math.max(...all.map((p) => p[1]));
+  if (o.zeroY !== false) { ymin = Math.min(0, ymin); ymax = Math.max(0, ymax); }
+  if (xmax === xmin) xmax = xmin + 1; if (ymax === ymin) ymax = ymin + 1;
+  const pad = (ymax - ymin) * 0.08; if (o.ymax === undefined) ymax += pad; if (o.ymin === undefined && ymin < 0) ymin -= pad;
+  const X = (x) => L + (x - xmin) / (xmax - xmin) * (W - L - Rm), Y = (y) => H - Bm - (y - ymin) / (ymax - ymin) * (H - Bm - T);
+  g.strokeStyle = '#DCE3EC'; g.lineWidth = 1;
+  for (let k = 0; k <= 5; k++) {
+    const v = ymin + (ymax - ymin) * k / 5; g.beginPath(); g.moveTo(L, Y(v)); g.lineTo(W - Rm, Y(v)); g.stroke();
+    g.fillText(Math.abs(v) >= 100 ? v.toFixed(0) : v.toFixed(Math.abs(ymax - ymin) < 5 ? 2 : 1), 6, Y(v) + 7);
+    const x = xmin + (xmax - xmin) * k / 5; g.fillText(Math.abs(xmax - xmin) < 5 ? x.toFixed(2) : x.toFixed(1), X(x) - 20, H - Bm + 28);
+  }
+  if (ymin < 0) { g.strokeStyle = '#9AA8BA'; g.beginPath(); g.moveTo(L, Y(0)); g.lineTo(W - Rm, Y(0)); g.stroke(); }
+  g.fillText(o.xlab || '', W - 16 - g.measureText(o.xlab || '').width, H - 4);
+  g.fillText(o.ylab || '', 6, 24);
+  (o.hlines || []).forEach((h) => { g.strokeStyle = h.color || '#E5484D'; g.setLineDash([10, 8]); g.lineWidth = 2; g.beginPath(); g.moveTo(L, Y(h.y)); g.lineTo(W - Rm, Y(h.y)); g.stroke(); g.setLineDash([]); if (h.label) { g.fillStyle = h.color || '#E5484D'; g.fillText(h.label, h.left ? L + 8 : W - Rm - g.measureText(h.label).width - 4, Y(h.y) - 8); } });
+  (o.vlines || []).forEach((v) => { g.strokeStyle = v.color || '#2BB673'; g.lineWidth = 3; g.beginPath(); g.moveTo(X(v.x), T); g.lineTo(X(v.x), H - Bm); g.stroke(); if (v.label) { g.fillStyle = v.color || '#2BB673'; g.fillText(v.label, X(v.x) + 6, T + 22); } });
+  o.series.forEach((s) => {
+    g.strokeStyle = s.color; g.fillStyle = s.color; g.lineWidth = s.width || 3; g.setLineDash(s.dash || []);
+    if (s.line) { g.beginPath(); let pen = false; s.pts.forEach(([x, y]) => { if (y === null || !isFinite(y)) { pen = false; return; } pen ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y)); pen = true; }); g.stroke(); }
+    g.setLineDash([]);
+    if (s.dots) s.pts.forEach(([x, y]) => { if (y === null || !isFinite(y)) return; g.beginPath(); g.arc(X(x), Y(y), s.r || 4, 0, 7); g.fill(); });
+  });
+  if (o.legend) { let lx = Math.max(L + 10, 20 + g.measureText(o.ylab || '').width + 30); o.legend.forEach(([txt, col]) => { g.fillStyle = col; g.fillRect(lx, 8, 16, 16); g.fillStyle = '#334155'; g.fillText(txt, lx + 22, 23); lx += 34 + g.measureText(txt).width; }); }
+}
+// bar chart with optional error bars: bars [{label, value, err, color}]
+function drawBars(c, bars, ylab) {
+  const g = c.getContext('2d'), W = c.width, H = c.height, L = 78, Bm = 52, T = 46, Rm = 18;
+  g.clearRect(0, 0, W, H); g.font = 'bold 22px Inter, Arial'; g.fillStyle = '#55657A';
+  if (!bars.length) { g.fillText('Save trials to compare them here', W / 2 - 150, H / 2); return; }
+  const ymax = Math.max(...bars.map((b) => b.value + (b.err || 0))) * 1.15 || 1, Y = (v) => H - Bm - v / ymax * (H - Bm - T);
+  g.strokeStyle = '#DCE3EC'; for (let k = 0; k <= 5; k++) { const v = ymax * k / 5; g.beginPath(); g.moveTo(L, Y(v)); g.lineTo(W - Rm, Y(v)); g.stroke(); g.fillText(v.toFixed(ymax < 5 ? 2 : 1), 6, Y(v) + 7); }
+  g.fillText(ylab, 6, 26);
+  const bw = (W - L - Rm) / bars.length;
+  bars.forEach((b, i) => {
+    const x = L + i * bw + bw * 0.2, w = bw * 0.6; g.fillStyle = b.color || '#0FA3B1'; g.fillRect(x, Y(b.value), w, Y(0) - Y(b.value));
+    if (b.err) { g.strokeStyle = '#16325C'; g.lineWidth = 3; const cx = x + w / 2; g.beginPath(); g.moveTo(cx, Y(b.value - b.err)); g.lineTo(cx, Y(b.value + b.err)); g.moveTo(cx - 12, Y(b.value + b.err)); g.lineTo(cx + 12, Y(b.value + b.err)); g.moveTo(cx - 12, Y(b.value - b.err)); g.lineTo(cx + 12, Y(b.value - b.err)); g.stroke(); }
+    g.fillStyle = '#16325C'; g.fillText(b.value.toFixed(2), x + w / 2 - 22, Y(b.value + (b.err || 0)) - 8);
+    g.fillStyle = '#55657A'; g.fillText(b.label, x + w / 2 - g.measureText(b.label).width / 2, H - Bm + 28);
+  });
+}
+function table(el, head, rows) { $(el).innerHTML = `<table><tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr>${rows.map((r) => `<tr>${r.map((v) => `<td>${v}</td>`).join('')}</tr>`).join('')}</table>`; }
+function downloadCSV(name, head, rows) {
+  const csv = [head.join(','), ...rows.map((r) => r.map((v) => (v === null || v === undefined || (typeof v === 'number' && !isFinite(v))) ? '' : (typeof v === 'string' && v.includes(',') ? `"${v}"` : v)).join(','))].join('\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv' })); a.download = name; a.click();
+}
+// grouped bar chart: cats = ['T1', 'T2'...], groups = [{ name, color, values: [...] (null = none), errs: [...] }]
+function drawGroupBars(c, cats, groups, ylab) {
+  const g = c.getContext('2d'), W = c.width, H = c.height, L = 78, Bm = 52, T = 46, Rm = 18;
+  g.clearRect(0, 0, W, H); g.font = 'bold 20px Inter, Arial'; g.fillStyle = '#55657A';
+  const vals = groups.flatMap((s) => s.values.map((v, i) => v === null || !isFinite(v) ? null : v + ((s.errs && s.errs[i]) || 0)).filter((v) => v !== null));
+  if (!vals.length) { g.fillText('Save results to compare them here', W / 2 - 160, H / 2); return; }
+  const ymax = Math.max(...vals) * 1.15 || 1, Y = (v) => H - Bm - v / ymax * (H - Bm - T);
+  g.strokeStyle = '#DCE3EC'; g.lineWidth = 1; for (let k = 0; k <= 5; k++) { const v = ymax * k / 5; g.beginPath(); g.moveTo(L, Y(v)); g.lineTo(W - Rm, Y(v)); g.stroke(); g.fillText(v.toFixed(ymax < 5 ? 2 : ymax < 50 ? 1 : 0), 6, Y(v) + 7); }
+  g.fillText(ylab, 6, 24);
+  let lx = Math.max(L + 10, 30 + g.measureText(ylab).width); groups.forEach((s) => { g.fillStyle = s.color; g.fillRect(lx, 8, 16, 16); g.fillStyle = '#334155'; g.fillText(s.name, lx + 22, 23); lx += 40 + g.measureText(s.name).width; });
+  const cw = (W - L - Rm) / cats.length, bw = cw * 0.8 / groups.length;
+  cats.forEach((cat, i) => {
+    groups.forEach((s, j) => {
+      const v = s.values[i]; if (v === null || v === undefined || !isFinite(v)) return; const x = L + i * cw + cw * 0.1 + j * bw;
+      g.fillStyle = s.color; g.fillRect(x + 2, Y(v), bw - 4, Y(0) - Y(v));
+      const e = s.errs && s.errs[i]; if (e) { const cx = x + bw / 2; g.strokeStyle = '#16325C'; g.lineWidth = 2; g.beginPath(); g.moveTo(cx, Y(v - e)); g.lineTo(cx, Y(v + e)); g.moveTo(cx - 6, Y(v + e)); g.lineTo(cx + 6, Y(v + e)); g.moveTo(cx - 6, Y(v - e)); g.lineTo(cx + 6, Y(v - e)); g.stroke(); }
+    });
+    g.fillStyle = '#55657A'; g.fillText(cat, L + i * cw + cw / 2 - g.measureText(cat).width / 2, H - Bm + 28);
+  });
+}
+const PALETTE = ['#0FA3B1', '#7B5CD6', '#F28C28', '#E5484D', '#2BB673', '#16325C', '#D6409F', '#8D6E3F', '#3E63DD', '#9AA8BA'];
+
+// ===== Web Serial: USB link between this page and the Arduino (Chrome / Edge only) =====
+const SER = { port: null, reader: null, writer: null, on: false, onLine: null, lastRx: 0, buf: '' };
+function serState(txt, ok) { const e = $('serState'); if (e) { e.textContent = txt; e.className = 'badge ' + (ok ? 'ok' : ''); } }
+async function serialConnect(onLine, baud = 115200) {
+  if (!('serial' in navigator)) { status('⚠️ Web Serial is not available. Open the page in Chrome or Edge on a laptop (over https or GitHub Pages). You can still use the sample data or manual mode.'); return false; }
+  try {
+    await serialDisconnect();
+    SER.port = await navigator.serial.requestPort();
+    await SER.port.open({ baudRate: baud });
+    SER.writer = SER.port.writable.getWriter(); SER.on = true; SER.onLine = onLine; SER.buf = '';
+    serState('● Arduino connected', true);
+    readLoop();
+    return true;
+  } catch (e) {
+    const m = { NotFoundError: 'No port was chosen.', InvalidStateError: 'The port is already open in another tab or in the Arduino Serial Monitor. Close it and try again.', NetworkError: 'The port could not be opened. Close the Arduino Serial Monitor and try again.' };
+    status('⚠️ ' + (m[e.name] || ('Serial error: ' + e.message))); serState('○ not connected'); return false;
+  }
+}
+async function readLoop() {
+  const dec = new TextDecoder();
+  while (SER.on && SER.port && SER.port.readable) {
+    SER.reader = SER.port.readable.getReader();
+    try {
+      for (;;) {
+        const { value, done } = await SER.reader.read(); if (done) break;
+        SER.buf += dec.decode(value, { stream: true }); SER.lastRx = performance.now();
+        let k; while ((k = SER.buf.indexOf('\n')) >= 0) { const line = SER.buf.slice(0, k).trim(); SER.buf = SER.buf.slice(k + 1); if (line && SER.onLine) { try { SER.onLine(line, performance.now() / 1000); } catch (err) { console.error(err); } } }
+      }
+    } catch (e) { if (SER.on) { status('⚠️ The Arduino was disconnected (USB cable unplugged?). Reconnect and press Connect again.'); serState('○ disconnected'); SER.on = false; } }
+    finally { try { SER.reader.releaseLock(); } catch (e) {} }
+  }
+}
+async function serialSend(txt) {
+  if (!SER.on || !SER.writer) return false;
+  try { await SER.writer.write(new TextEncoder().encode(txt)); return true; } catch (e) { status('⚠️ Could not send to the Arduino: ' + e.message); return false; }
+}
+async function serialDisconnect() {
+  SER.on = false;
+  try { if (SER.reader) await SER.reader.cancel(); } catch (e) {}
+  try { if (SER.writer) SER.writer.releaseLock(); } catch (e) {}
+  try { if (SER.port) await SER.port.close(); } catch (e) {}
+  SER.port = SER.reader = SER.writer = null; serState('○ not connected');
+}
+// read a CSV file chosen by the user -> array of rows (numbers where possible)
+function readCSVFile(file, cb) { const r = new FileReader(); r.onload = () => cb(parseCSV(r.result)); r.readAsText(file); }
+function parseCSV(txt) {
+  return txt.replace(/^﻿/, '').split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith('#'))
+    .map((l) => l.split(/[,;\t]/).map((v) => { const n = Number(v.trim()); return v.trim() !== '' && isFinite(n) ? n : v.trim(); }));
+}
+function fetchText(file) { return fetch(file).then((r) => { if (!r.ok) throw new Error(file); return r.text(); }); }
+
+
+// ===== Project 12 · Water-Saving Touchless Tap =====
+let D = [], events = [], on = null, simTimer = null, simT0 = 0, simOn = false;
+const thr = () => +$('thr').value || 15, flow = () => +$('flow').value || 6;
+function logLine(t) { const l = $('log'); l.textContent += t + '\n'; l.scrollTop = 1e9; if (l.textContent.length > 4000) l.textContent = l.textContent.slice(-3000); }
+function onLine(line, quiet) {
+  const p = line.split(',');
+  if (p[0] !== 'D' && !quiet) logLine(line);
+  if (p[0] === 'D') { D.push([+p[1] / 1000, +p[2], +p[3]]); if (D.length > 6000) D.shift(); }
+  else if (p[0] === 'ON') on = +p[1] / 1000;
+  else if (p[0] === 'OFF') { events.push({ start: (+p[1] - +p[2]) / 1000, end: +p[1] / 1000, dur: +p[2] / 1000 }); on = null; }
+  if (!quiet) update();
+}
+$('conBtn').onclick = async () => { stopSim(); if (await serialConnect(onLine)) { await serialSend(`T${thr()}\n`); setStep(3, 4); status('Connected. Move your hand under the sensor.'); } };
+$('thrBtn').onclick = () => { serialSend(`T${thr()}\n`); update(); };
+$('thr').oninput = () => update(); $('flow').oninput = () => update();
+
+// ---------- simulation: the same ON/OFF rules as the Arduino sketch ----------
+function stopSim() { if (simTimer) clearInterval(simTimer); simTimer = null; $('simBox').style.display = 'none'; }
+$('simBtn').onclick = () => {
+  if (simTimer) { stopSim(); return; } $('simBox').style.display = 'block'; simT0 = performance.now(); let away = 0;
+  simTimer = setInterval(() => {
+    const t = Math.round(performance.now() - simT0), d = +$('sim').value + (Math.random() - 0.5) * 0.8;
+    if (!simOn && d < thr()) { simOn = true; onLine(`ON,${t}`); away = 0; }
+    if (simOn) { if (d > thr() + 2) { away = away || t; if (t - away >= 400) { simOn = false; onLine(`OFF,${t},${t - Math.round(on * 1000)}`); away = 0; } } else away = 0; }
+    onLine(`D,${t},${d.toFixed(1)},${simOn ? 1 : 0}`);
+  }, 100);
+  setStep(3, 4); status('Simulation running: drag the slider below 15 cm to “put your hand under the tap”.');
+};
+$('sim').oninput = () => $('simV').textContent = $('sim').value;
+
+function update() {
+  const last = D.at(-1), dNow = last ? last[1] : null, isOn = on !== null;
+  $('dNow').textContent = dNow === null ? '—' : dNow < 0 ? 'no echo' : fmt(dNow, 1) + ' cm';
+  $('gauge').style.width = dNow > 0 ? Math.min(100, dNow / 60 * 100) + '%' : '0%'; $('gauge').style.background = isOn ? '#2BB673' : '#0FA3B1';
+  $('tapLed').classList.toggle('on', isOn); $('tapTxt').textContent = isOn ? 'ON 💧' : 'OFF'; $('thrLbl').textContent = thr();
+  const tNow = last ? last[0] : 0, curOn = isOn ? tNow - on : 0;
+  $('onNow').textContent = isOn ? fmt(curOn, 1) + ' s' : '—';
+  const total = events.reduce((s, e) => s + e.dur, 0) + curOn; $('onTot').textContent = fmt(total, 1) + ' s';
+  // hypothetical tap left running: from the first ON to the last OFF (or now)
+  const first = events.length ? events[0].start : on, endT = isOn ? tNow : events.length ? events.at(-1).end : null;
+  const span = first !== null && endT !== null ? endT - first : 0, Lmin = flow() / 60;
+  $('wUsed').textContent = fmt(total * Lmin, 2) + ' L'; $('wRun').textContent = fmt(span * Lmin, 2) + ' L';
+  $('wSave').textContent = fmt((span - total) * Lmin, 2) + ' L'; $('wPct').textContent = span > 0 ? fmt(100 * (1 - total / span), 0) + ' %' : '—';
+  $('calcNote').innerHTML = `Water = ON time × flow rate. Flow rate = ${flow()} L/min = ${fmt(Lmin, 3)} L/s (example value). ` +
+    `Touchless: ${fmt(total, 1)} s × ${fmt(Lmin, 3)} L/s = <b>${fmt(total * Lmin, 2)} L</b>. Left running from the first ON to the last OFF: ${fmt(span, 1)} s × ${fmt(Lmin, 3)} L/s = <b>${fmt(span * Lmin, 2)} L</b>.`;
+  table('evTbl', ['#', 'ON at (s)', 'OFF at (s)', 'ON time (s)', 'Water (L)'], events.map((e, i) => [i + 1, fmt(e.start, 1), fmt(e.end, 1), `<b>${fmt(e.dur, 1)}</b>`, fmt(e.dur * Lmin, 2)]));
+  $('csvBtn').disabled = !events.length; $('logBtn').disabled = !D.length; if (events.length) setStep(4, 4);
+  if (!update.t || performance.now() - update.t > 200) { update.t = performance.now(); plot(); }
+}
+function plot() {
+  const t1 = D.length ? D.at(-1)[0] : 1, t0 = Math.max(0, t1 - 60);
+  const pts = D.filter((r) => r[0] >= t0).map((r) => [r[0], r[1] < 0 ? null : Math.min(r[1], 80)]);
+  const onPts = D.filter((r) => r[0] >= t0).map((r) => [r[0], r[2] ? 2 : null]);
+  drawChart($('plot'), { xlab: 'time (s)', ylab: 'distance (cm)', xmin: t0, series: [{ pts: onPts, color: '#2BB673', line: true, width: 14 }, { pts, color: '#3E63DD', line: true, width: 2 }], hlines: [{ y: thr(), color: '#E5484D', label: 'threshold' }] });
+}
+function loadLog(text, demo) {
+  stopSim(); D = []; events = []; on = null; $('log').textContent = '';
+  text.split(/\r?\n/).map((l) => l.trim()).filter((l) => /^(D|ON|OFF),/.test(l)).forEach((l) => onLine(l, true)); update.t = 0; update();
+  status(demo ? 'Sample (demonstration) log: one hand-wash – wet, 20 s soaping with the tap OFF, rinse.' : 'Log loaded.');
+}
+$('sampleBtn').onclick = () => fetchText('sample_tap_log.csv').then((t) => loadLog(t, true)).catch(() => status('⚠️ sample_tap_log.csv was not found next to index.html.'));
+$('logFile').onchange = (e) => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => loadLog(r.result); r.readAsText(f); };
+$('csvBtn').onclick = () => downloadCSV('tap_on_times.csv', ['event', 'on_s', 'off_s', 'on_time_s', 'water_L', 'flow_L_per_min'], events.map((e, i) => [i + 1, +e.start.toFixed(2), +e.end.toFixed(2), +e.dur.toFixed(2), +(e.dur * flow() / 60).toFixed(3), flow()]));
+$('logBtn').onclick = () => downloadCSV('tap_distance_log.csv', ['time_s', 'distance_cm', 'tap_on'], D.map((r) => [+r[0].toFixed(2), r[1], r[2]]));
+$('clrBtn').onclick = () => { D = []; events = []; on = null; update.t = 0; update(); };
+update();
+
+</script>
+</body>
+</html>
