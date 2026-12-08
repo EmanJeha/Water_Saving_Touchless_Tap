@@ -1,27 +1,28 @@
-WATER-SAVING TOUCHLESS TAP (safe model) - SETUP (MIS Science + Math + ICT, Grade 10 Project 12)
+WATER-SAVING TOUCHLESS TAP (safe model) - SETUP (MIS Science + Math + ICT, Grade 10 Project 12) - VERSION 2
 
-Files: index.html, touchless_tap.ino, sample_tap_log.csv
-Website: upload index.html and sample_tap_log.csv, side by side (no folders).
-1. Create a GitHub repository, e.g. TouchlessTap, and upload the files.
-2. Settings > Pages > Deploy from a branch > main > / (root) > Save.
-3. Open https://emanjeha.github.io/TouchlessTap/ in Chrome or Edge on a laptop.
+Files: index.html, touchless_tap.ino, sample_tap_log.csv, wiring.jpg
+Website: upload ALL FOUR files to the repository, side by side (no folders). Replace the old files.
+Open https://emanjeha.github.io/Water_Saving_Touchless_Tap/ in Chrome or Edge on a laptop.
+
+WHAT CHANGED IN VERSION 2 (the LED kept switching ON and OFF):
+ - The sketch waits 40 ms between sound pulses (version 1 waited only 8 ms, so old echoes were
+   read as a "hand"), takes the middle of 3 readings, needs the hand near 3 times in a row before
+   ON, and waits 0.8 s before OFF.
+ - YOU MUST UPLOAD THE NEW touchless_tap.ino TO THE ARDUINO. The website shows a red warning if
+   the old sketch is still running.
+ - The website has a clear 3-step start, a big live tap display, a "Sensor health" card that says
+   if the readings are steady or flickering (and why), a wiring picture and a problem finder.
 
 Arduino (HC-SR04 + LED):
    HC-SR04 VCC -> 5V   GND -> GND   TRIG -> D9   ECHO -> D10
-   LED (+) -> 220 ohm -> D13, LED (-) -> GND
-Open touchless_tap.ino, choose Arduino Uno and the port, Upload. No library needed. Close the Serial Monitor.
-Mount the sensor under a cardboard tap model, pointing down.
+   D13 -> 220 ohm resistor -> LED long leg (+);  LED short leg (-) -> GND
+Open touchless_tap.ino, choose Arduino Uno and the port, Upload. No library needed.
+Close the Serial Monitor, then press Connect on the website.
+Mount the sensor under a cardboard tap model, pointing down at open space (nothing closer than the
+threshold except the hand).
 
-How to use:
-1. Connect (or "Simulation" with a slider if there is no Arduino, or load the sample log).
-2. Threshold: the tap turns ON when a hand is closer than 15 cm (change it and "Send to Arduino").
-   The sketch averages 5 distance readings and waits 0.4 s before switching OFF (less flicker).
-3. Pretend to wash your hands: wet, take the hand away to soap (about 20 s), come back to rinse.
-4. The page logs every ON time and estimates the water: water = ON time x flow rate.
-   The flow rate is a STATED EXAMPLE (6 L/min) - measure your own tap with a jug and a stopwatch if you
-   can, and say which value you used. It compares with a tap left running from the first ON to the
-   last OFF. Download the ON times and the distance log.
+If the LED still blinks every second with no hand: the sketch is NOT uploaded - a new Arduino runs
+the "Blink" test program on pin 13.
 
-Safety: simulated tap only - USB power and low-voltage parts. No water and no mains wiring.
-
+Safety: model tap only - USB power and low-voltage parts. No water, no pump and no mains wiring.
 Sample files are DEMONSTRATION data: label them as demonstration data in reports.
